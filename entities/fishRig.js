@@ -188,11 +188,15 @@ export function updateRiggedFish(fish) {
       if (ud.jumpTimer > ud.jumpCooldown) {
         ud.inAir = true; ud.jumpTimer = 0; ud.jumpCooldown = 1.1 + Math.random()*2.0;
         ud.velocity.y = 0.22 + Math.random()*0.18;
-        ud.velocity.x += (Math.random()<0.5?-1:1) * (0.04 + Math.random()*0.06);
+        ud.velocity.x += (Math.random()<0.5?-1:1) * 0.02; // smaller lateral push
       }
     } else {
       ud.velocity.y += -0.018;
-      if (fish.position.y <= ud.baseY && ud.velocity.y <= 0) { fish.position.y = ud.baseY; ud.velocity.y = 0; ud.inAir = false; }
+      const half = 3.3, m = 0.2;
+      fish.position.x = THREE.MathUtils.clamp(fish.position.x, -half + m, half - m);
+      if (fish.position.y <= ud.baseY && ud.velocity.y <= 0) {
+        fish.position.y = ud.baseY; ud.velocity.y = 0; ud.inAir = false; ud.velocity.x = 0; // ensure splash back on river
+      }
     }
   } else {
     let weave = 0;
@@ -212,7 +216,7 @@ export function updateRiggedFish(fish) {
   ud.prevX = fish.position.x;
   fish.rotation.y = ud.baseRotY + Math.sin(ud.swimTimer * ud.swimFrequency) * 0.08;
   if (ud.pattern === 'jumper' && ud.inAir) {
-    fish.rotation.x = THREE.MathUtils.lerp(fish.rotation.x, -0.35 * Math.sign(ud.velocity.y), 0.2);
+    fish.rotation.x = THREE.MathUtils.lerp(fish.rotation.x, 0.35 * Math.sign(ud.velocity.y), 0.2); // nose up when ascending
   }
   fish.rotation.z = THREE.MathUtils.clamp(-dx * 0.6, -0.28, 0.28);
 
