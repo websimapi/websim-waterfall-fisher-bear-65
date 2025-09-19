@@ -137,7 +137,8 @@ export function createRiggedFish({ scene, score = 0, type = 'classic', opts = {}
     crossSpeed: isVitiligo ? (0.05 + Math.random()*0.045) : 0,
     crossFlipTimer: 0, crossFlipInterval: isVitiligo ? (1.2 + Math.random()*1.4) : 0,
     isGolden, isVitiligo,
-    inAir: false, jumpTimer: 0, jumpCooldown: isGolden ? (1.4 + Math.random()*1.8) : 0
+    inAir: false, jumpTimer: 0, jumpCooldown: isGolden ? (1.4 + Math.random()*1.8) : 0,
+    airWiggle: 0
   };
 
   group.traverse(o => { if (o.isMesh || o.isGroup) o.frustumCulled = false; });
@@ -187,15 +188,18 @@ export function updateRiggedFish(fish) {
       ud.jumpTimer += 0.07;
       if (ud.jumpTimer > ud.jumpCooldown) {
         ud.inAir = true; ud.jumpTimer = 0; ud.jumpCooldown = 1.1 + Math.random()*2.0;
-        ud.velocity.y = 0.6 + Math.random()*0.35; // increased jump height
-        ud.velocity.x += (Math.random()<0.5?-1:1) * 0.02; // smaller lateral push
+        ud.velocity.y = 1.1 + Math.random()*0.6; // higher jump
+        ud.velocity.x += (Math.random()<0.5?-1:1) * 0.02;
+        ud.airWiggle = Math.random()*Math.PI*2;
       }
     } else {
-      ud.velocity.y += -0.018;
+      ud.velocity.y += -0.022; // stronger gravity for taller arc
+      ud.airWiggle += 0.28;
+      fish.position.x += Math.sin(ud.airWiggle) * 0.07; // lateral wiggle in air
       const half = 3.3, m = 0.2;
       fish.position.x = THREE.MathUtils.clamp(fish.position.x, -half + m, half - m);
       if (fish.position.y <= ud.baseY && ud.velocity.y <= 0) {
-        fish.position.y = ud.baseY; ud.velocity.y = 0; ud.inAir = false; ud.velocity.x = 0; // ensure splash back on river
+        fish.position.y = ud.baseY; ud.velocity.y = 0; ud.inAir = false; ud.velocity.x = 0;
       }
     }
   } else {
@@ -216,7 +220,8 @@ export function updateRiggedFish(fish) {
   ud.prevX = fish.position.x;
   fish.rotation.y = ud.baseRotY + Math.sin(ud.swimTimer * ud.swimFrequency) * 0.08;
   if (ud.pattern === 'jumper' && ud.inAir) {
-    fish.rotation.x = THREE.MathUtils.lerp(fish.rotation.x, 0.35 * Math.sign(ud.velocity.y), 0.2); // nose up when ascending
+    fish.rotation.x = THREE.MathUtils.lerp(fish.rotation.x, 0.35 * Math.sign(ud.velocity.y), 0.2);
+    fish.rotation.y += Math.sin(ud.airWiggle * 1.1) * 0.14; // yaw wiggle while airborne
   }
   fish.rotation.z = THREE.MathUtils.clamp(-dx * 0.6, -0.28, 0.28);
 
@@ -226,7 +231,8 @@ export function updateRiggedFish(fish) {
   for (let i = 0; i < ud.bones.length; i++) {
     const t = i / (ud.boneCount - 1);
     const weight = Math.pow(THREE.MathUtils.smoothstep(t, 0.2, 1.0), tailBias);
-    const angle = Math.sin(phase + t * Math.PI * 1.6) * (ud.wiggleRotAmp) * weight;
+    const ampMult = (ud.pattern === 'jumper' && ud.inAir) ? 1.6 : 1.0;
+    const angle = Math.sin(phase + t * Math.PI * 1.6) * (ud.wiggleRotAmp * ampMult) * weight;
     ud.bones[i].rotation.y = angle;
   }
 
