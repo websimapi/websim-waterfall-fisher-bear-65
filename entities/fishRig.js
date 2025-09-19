@@ -188,15 +188,15 @@ export function updateRiggedFish(fish) {
       ud.jumpTimer += 0.07;
       if (ud.jumpTimer > ud.jumpCooldown) {
         ud.inAir = true; ud.jumpTimer = 0; ud.jumpCooldown = 1.1 + Math.random()*2.0;
-        ud.velocity.y = 2.2 + Math.random()*1.2; // higher jump
-        ud.velocity.x += (Math.random()<0.5?-1:1) * 0.02;
+        ud.velocity.y = 3.8 + Math.random()*1.8; // much higher launch
+        ud.velocity.x += (Math.random()<0.5?-1:1) * 0.06;
         ud.airWiggle = Math.random()*Math.PI*2;
       }
     } else {
-      ud.velocity.y += -0.018; // lighter gravity for taller arc
+      ud.velocity.y += -0.013; // lighter gravity for taller arc
       ud.airWiggle += 0.34;
-      fish.position.x += Math.sin(ud.airWiggle) * 0.085; // lateral wiggle in air
-      fish.position.y += Math.sin(ud.airWiggle * 0.9) * 0.12; // vertical wiggle in air
+      fish.position.x += Math.sin(ud.airWiggle) * 0.11; 
+      fish.position.y += Math.sin(ud.airWiggle * 1.1) * 0.18;
       const half = 3.3, m = 0.2;
       fish.position.x = THREE.MathUtils.clamp(fish.position.x, -half + m, half - m);
       if (fish.position.y <= ud.baseY && ud.velocity.y <= 0) {
@@ -221,7 +221,8 @@ export function updateRiggedFish(fish) {
   ud.prevX = fish.position.x;
   fish.rotation.y = ud.baseRotY + Math.sin(ud.swimTimer * ud.swimFrequency) * 0.08;
   if (ud.pattern === 'jumper' && ud.inAir) {
-    fish.rotation.x = THREE.MathUtils.lerp(fish.rotation.x, 0.5 * Math.sign(ud.velocity.y), 0.2);
+    const targetPitch = ud.velocity.y > 0 ? 0.9 : -0.9; // head-first up, then down
+    fish.rotation.x = THREE.MathUtils.lerp(fish.rotation.x, targetPitch, 0.18);
     fish.rotation.y += Math.sin(ud.airWiggle * 1.1) * 0.14; // yaw wiggle while airborne
   }
   fish.rotation.z = THREE.MathUtils.clamp(-dx * 0.6, -0.28, 0.28);
@@ -232,8 +233,9 @@ export function updateRiggedFish(fish) {
   for (let i = 0; i < ud.bones.length; i++) {
     const t = i / (ud.boneCount - 1);
     const weight = Math.pow(THREE.MathUtils.smoothstep(t, 0.2, 1.0), tailBias);
-    const ampMult = (ud.pattern === 'jumper' && ud.inAir) ? 1.6 : 1.0;
-    const angle = Math.sin(phase + t * Math.PI * 1.6) * (ud.wiggleRotAmp * ampMult) * weight;
+    const ampMult = (ud.pattern === 'jumper' && ud.inAir) ? 2.0 : 1.0;
+    const phaseAir = (ud.pattern === 'jumper' && ud.inAir) ? t * 0.8 : 0.0;
+    const angle = Math.sin(phase + phaseAir + t * Math.PI * 1.6) * (ud.wiggleRotAmp * ampMult) * weight;
     ud.bones[i].rotation.y = angle;
   }
 
