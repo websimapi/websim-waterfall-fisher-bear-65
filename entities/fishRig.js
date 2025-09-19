@@ -187,7 +187,7 @@ export function updateRiggedFish(fish) {
       ud.jumpTimer += 0.07;
       if (ud.jumpTimer > ud.jumpCooldown) {
         ud.inAir = true; ud.jumpTimer = 0; ud.jumpCooldown = 1.1 + Math.random()*2.0;
-        ud.velocity.y = 0.22 + Math.random()*0.18;
+        ud.velocity.y = 0.6 + Math.random()*0.35; // increased jump height
         ud.velocity.x += (Math.random()<0.5?-1:1) * 0.02; // smaller lateral push
       }
     } else {
